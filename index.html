@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بەرنامەی ڕەمەزان - محمد قادر بایز</title>
+    <style>
+        :root { --green: #0a4d28; --gold: #c5a059; --bg: #fdfaf5; --danger: #d9534f; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: #333; }
+        
+        .prayer-header { background: linear-gradient(rgba(10, 77, 40, 0.95), rgba(10, 77, 40, 0.95)), url('https://images.unsplash.com/photo-1590075865003-e48277adc5e8?auto=format&fit=crop&w=800&q=80'); background-size: cover; color: white; padding: 20px 10px; text-align: center; border-bottom: 4px solid var(--gold); }
+        .live-clock { font-size: 1.8em; font-weight: bold; color: var(--gold); }
+        .author-name { font-size: 0.95em; display: block; margin-top: 5px; font-weight: bold; color: #fff; }
+
+        /* ستایڵی تەقویم */
+        .ramadan-days { display: flex; overflow-x: auto; gap: 10px; padding: 15px; background: #fff; border-bottom: 2px solid #eee; scroll-behavior: smooth; }
+        .day-card { min-width: 65px; padding: 10px; background: #f0f0f0; border-radius: 8px; text-align: center; cursor: pointer; transition: 0.3s; border: 1px solid #ddd; }
+        .day-card.active { background: var(--green); color: white; border-color: var(--green); transform: scale(1.05); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .day-card b { font-size: 1.2em; }
+
+        .tabs { display: flex; overflow-x: auto; background: white; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: #eee; cursor: pointer; font-weight: bold; font-size: 0.85em; min-width: 80px; }
+        .tab-btn.active { background: var(--gold); color: white; }
+
+        .section { display: none; padding: 15px; }
+        .section.active { display: block; }
+
+        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-right: 6px solid var(--green); }
+        .check-item { display: flex; align-items: flex-start; gap: 12px; margin: 10px 0; padding: 8px; background: #f9f9f9; border-radius: 8px; }
+        input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); cursor: pointer; }
+
+        .arabic { font-family: 'Amiri', serif; font-size: 1.25em; color: var(--green); text-align: center; display: block; line-height: 1.8; background: #fff; padding: 15px; border: 1px dashed var(--gold); border-radius: 8px; white-space: pre-wrap; }
+        
+        .counter-btn { background: var(--green); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; }
+        
+        /* قورئان Full Screen */
+        .quran-container { position: relative; width: 100%; height: 60vh; border: 2px solid var(--gold); border-radius: 10px; overflow: hidden; }
+        .quran-container.fullscreen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background: white; border: none; border-radius: 0; }
+        iframe { width: 100%; height: 100%; border: none; }
+        .fs-btn { background: var(--gold); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-bottom: 15px; font-weight: bold; width: 100%; }
+
+        .hadith-text { color: #555; font-style: italic; display: block; margin: 5px 0; background: #f0f4f0; padding: 8px; border-radius: 5px; font-size: 0.9em; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="prayer-header">
+    <div id="clock" class="live-clock">00:00:00</div>
+    <div class="author-name">ئامادەکردنی: محمد قادر بایز</div>
+</div>
+
+<div class="ramadan-days" id="days-list"></div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('schedule')">⏰ بەرنامە</button>
+    <button class="tab-btn" onclick="showTab('zikr')">📿 زیکر</button>
+    <button class="tab-btn" onclick="showTab('quran')">📖 قورئان</button>
+    <button class="tab-btn" onclick="showTab('rules')">⚠️ ئاگاداری</button>
+</div>
+
+<div class="container" style="max-width:700px; margin:auto; padding:10px;">
+
+    <div id="schedule" class="section active">
+        <h3 id="current-day-title" style="color: var(--green); border-bottom: 2px solid var(--gold); display: inline-block;">ڕۆژی ١ی ڕەمەزان</h3>
+        <div class="card">
+            <div class="check-item"><input type="checkbox" class="save-check" id="s1" onchange="saveData()"> <span><b>04:00 :</b> پارشێو و دوعا.</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="s2" onchange="saveData()"> <span><b>05:30 :</b> نوێژی بەیانی بە جەماعەت.</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="s3" onchange="saveData()"> <span><b>07:00 :</b> کاتی دەوام و زیکر.</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="s4" onchange="saveData()"> <span><b>16:00 :</b> قورئان خوێندن.</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="s5" onchange="saveData()"> <span><b>بەربانگ :</b> دوعا و فتار.</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="s6" onchange="saveData()"> <span><b>19:30 :</b> تەراویح.</span></div>
+        </div>
+    </div>
+
+    <div id="zikr" class="section">
+        <div id="zikr-list"></div>
+    </div>
+
+    <div id="quran" class="section">
+        <button class="fs-btn" onclick="toggleQuranFS()">📱 نمایشی تەواوی شاشە (Full Screen)</button>
+        <div class="card">
+            <h3>📖 پێشکەوتنی ئەمڕۆ</h3>
+            <div class="check-item"><input type="checkbox" class="save-check" id="q1" onchange="saveData()"> <span>٥ پەڕەی یەکەم</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="q2" onchange="saveData()"> <span>٥ پەڕەی دووەم</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="q3" onchange="saveData()"> <span>٥ پەڕەی سێیەم</span></div>
+            <div class="check-item"><input type="checkbox" class="save-check" id="q4" onchange="saveData()"> <span>٥ پەڕەی چوارەم</span></div>
+        </div>
+        <div class="quran-container" id="q-cont">
+            <button id="close-fs" style="display:none; position:absolute; top:10px; right:10px; z-index:10001; padding:12px; background:rgba(217, 83, 79, 0.9); color:white; border:none; border-radius:5px; font-weight:bold;" onclick="toggleQuranFS()">داخستنی شاشە</button>
+            <iframe src="https://quran.com/page/1"></iframe>
+        </div>
+    </div>
+
+    <div id="rules" class="section">
+        <div class="card">
+             <h3>⚠️ ئاگاداری گرنگ</h3>
+             <p>• <b>ئامادەکار:</b> محمد قادر بایز</p>
+             <p>• <b>ڕۆژوو تەنها برسیەتی نییە:</b> زمانت بپارێزە لە غەیبەت و قسەی خراپ.</p>
+             <p class="hadith-text">«مَنْ لَمْ يَدَعْ قَوْلَ الزُّورِ وَالعَمَلَ بِهِ، فَلَيْسَ لِلَّهِ حَاجَةٌ فِي أَنْ يَدَعَ طَعَامَهُ وَشَرَابَهُ»</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // لێرە ڕۆژی ڕەمەزان دیاری دەکەین (بۆ نموونە ئەگەر ئەمڕۆ ٢ی ڕەمەزانە)
+    let currentRamadanDay = 2; 
+    let selectedDay = currentRamadanDay;
+
+    // دروستکردنی ٣٠ ڕۆژەکە
+    const daysList = document.getElementById('days-list');
+    for (let i = 1; i <= 30; i++) {
+        const div = document.createElement('div');
+        div.className = `day-card ${i === selectedDay ? 'active' : ''}`;
+        div.id = `day-btn-${i}`;
+        div.onclick = () => selectDay(i);
+        div.innerHTML = `<span>ڕۆژی</span><b>${i}</b>`;
+        daysList.appendChild(div);
+    }
+
+    // ئۆتۆماتیکی سکرۆڵ بکە بۆ ڕۆژی چالاک
+    setTimeout(() => {
+        const activeBtn = document.getElementById(`day-btn-${selectedDay}`);
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+    }, 500);
+
+    function selectDay(day) {
+        selectedDay = day;
+        document.querySelectorAll('.day-card').forEach(d => d.classList.remove('active'));
+        document.getElementById(`day-btn-${day}`).classList.add('active');
+        document.getElementById('current-day-title').innerText = `ڕۆژی ${day}ی ڕەمەزان`;
+        loadData();
+    }
+
+    function showTab(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function toggleQuranFS() {
+        const cont = document.getElementById('q-cont');
+        const btn = document.getElementById('close-fs');
+        cont.classList.toggle('fullscreen');
+        btn.style.display = cont.classList.contains('fullscreen') ? 'block' : 'none';
+    }
+
+    function saveData() {
+        const dayKey = `ramadan_data_day_${selectedDay}`;
+        const checks = {};
+        document.querySelectorAll('.save-check').forEach(c => checks[c.id] = c.checked);
+        
+        const counters = {};
+        document.querySelectorAll('.counter-btn').forEach((b, index) => {
+            counters[index] = b.innerText;
+        });
+
+        localStorage.setItem(dayKey, JSON.stringify({ checks, counters }));
+    }
+
+    function loadData() {
+        const dayKey = `ramadan_data_day_${selectedDay}`;
+        const saved = JSON.parse(localStorage.getItem(dayKey));
+        
+        document.querySelectorAll('.save-check').forEach(c => c.checked = false);
+        
+        if (saved) {
+            if (saved.checks) {
+                for (let id in saved.checks) {
+                    if (document.getElementById(id)) document.getElementById(id).checked = saved.checks[id];
+                }
+            }
+            if (saved.counters) {
+                document.querySelectorAll('.counter-btn').forEach((b, index) => {
+                    if (saved.counters[index]) b.innerText = saved.counters[index];
+                });
+            }
+        } else {
+            document.querySelectorAll('.counter-btn').forEach(b => {
+                b.innerText = b.getAttribute('data-origin');
+            });
+        }
+    }
+
+    const zikrData = [
+        { text: "سُبْحَانَ اللهِ وَبِحَمْدِهِ", max: 100 },
+        { text: "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ", max: 100 },
+        { text: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", max: 100 }
+    ];
+
+    function renderZikrs() {
+        const list = document.getElementById('zikr-list');
+        zikrData.forEach((z, i) => {
+            const origin = `ژمارە: 0 / ${z.max}`;
+            list.innerHTML += `<div class="card"><span class="arabic">${z.text}</span><button class="counter-btn" data-origin="${origin}" onclick="cnt(this, ${z.max})">${origin}</button></div>`;
+        });
+    }
+
+    function cnt(btn, max) {
+        let val = parseInt(btn.innerText.split(': ')[1]);
+        if (val < max) {
+            btn.innerText = `ژمارە: ${val + 1} / ${max}`;
+            saveData();
+        }
+    }
+
+    function updateClock() {
+        document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB');
+    }
+
+    setInterval(updateClock, 1000);
+    window.onload = () => {
+        renderZikrs();
+        selectDay(currentRamadanDay); // یەکسەر ڕۆژی ٢ دەکاتەوە
+    };
+</script>
+
+</body>
+</html>
